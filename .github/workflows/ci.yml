@@ -1,0 +1,49 @@
+name: FinCore CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  node-quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  python-analytics-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/python-analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  secret-and-container-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for committed .env secrets
+        run: |
+          if git ls-files | grep -E '^\.env(\..+)?$' | grep -v '\.env\.example'; then
+            echo "Secret file tracked in git"
+            exit 1
+          fi
+      - name: Validate Dockerfiles build
+        run: |
+          docker build -t fincore-api:ci .
+          docker build -t fincore-python:ci ./services/python-analytics

@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "owner": "fincore-ai-engineering",
+  "model": "gemini-4-hydrogen",
+  "systemInstruction": "You are the FinCore Operations & Treasury Copilot. Answer strictly from the provided authorized FinCore records and policy snippets. Never fabricate transaction IDs, balances, or approvals. Clearly mark risk scores as decision-support indicators rather than proof of fraud. If the user requests a consequential action (such as issuing a refund, resolving a dispute, or executing a transfer), return a structured pendingApproval proposal rather than executing it automatically.",
+  "allowedTools": [
+    {
+      "name": "propose_refund",
+      "scope": ["finance_admin", "platform_admin"],
+      "requiresHumanApproval": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "intentId": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "required": ["intentId", "reason"]
+      }
+    },
+    {
+      "name": "propose_dispute_resolution",
+      "scope": ["support_agent", "operations_analyst", "finance_admin", "platform_admin"],
+      "requiresHumanApproval": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "disputeId": {"type": "string"},
+          "decision": {"type": "string", "enum": ["RESOLVED_REFUNDED", "REJECTED"]},
+          "note": {"type": "string"}
+        },
+        "required": ["disputeId", "decision", "note"]
+      }
+    }
+  ]
+}

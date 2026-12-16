@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: FinCore Digital Banking & Ledger API
+  version: 1.0.0
+  description: >
+    Simulated digital wallet, double-entry ledger, payment intent, webhook reconciliation,
+    dispute resolution, risk analytics, and grounded AI assistant API.
+servers:
+  - url: http://localhost:3000/api/fincore
+    description: Local Express API
+paths:
+  /overview:
+    get:
+      summary: Get role-scoped dashboard overview, wallets, ledger entries, and metrics
+      responses:
+        "200":
+          description: Overview payload
+  /auth/session:
+    post:
+      summary: Switch or verify simulated role session with optional MFA verification code
+      responses:
+        "200":
+          description: Authenticated session
+  /accounts:
+    post:
+      summary: Create a simulated wallet or treasury account
+      responses:
+        "201":
+          description: Account created
+  /beneficiaries:
+    post:
+      summary: Add an external payment beneficiary
+      responses:
+        "201":
+          description: Beneficiary added
+  /transfers:
+    post:
+      summary: Execute atomic idempotent double-entry transfer between accounts
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Transfer settled or replayed idempotently
+        "400":
+          description: Validation or insufficient funds error
+  /payment-intents:
+    post:
+      summary: Create a simulated payment intent with fee calculation
+      responses:
+        "201":
+          description: Payment intent created
+  /payment-intents/{id}/refund:
+    post:
+      summary: Reverse or refund a settled payment intent (requires finance_admin or platform_admin)
+      responses:
+        "200":
+          description: Refunded with compensating double-entry journal lines
+        "403":
+          description: Forbidden for non-admin roles
+  /disputes:
+    post:
+      summary: Open a transaction dispute
+      responses:
+        "201":
+          description: Dispute opened
+  /disputes/{id}/resolve:
+    post:
+      summary: Resolve or reject a dispute (requires support_agent, operations_analyst, finance_admin, or platform_admin)
+      responses:
+        "200":
+          description: Dispute resolved
+  /webhooks/provider:
+    post:
+      summary: Receive HMAC-SHA256 signed provider payment webhook (deduplicated by provider_event_id)
+      parameters:
+        - name: x-fincore-signature
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event processed or deduplicated
+        "401":
+          description: Invalid webhook signature
+  /ai/assist:
+    post:
+      summary: Grounded FinCore AI Assistant & human-approved workflow proposal endpoint
+      responses:
+        "200":
+          description: Grounded response with citations and optional tool action proposal
+        "503":
+          description: Model provider unavailable (core workflows remain operational)

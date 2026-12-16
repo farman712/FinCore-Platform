@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fincore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fincore_dev}
+      POSTGRES_DB: fincore
+    volumes:
+      - fincore_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - fincore-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fincore -d fincore"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - fincore-internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  python-analytics:
+    build:
+      context: ./services/python-analytics
+    restart: unless-stopped
+    networks:
+      - fincore-internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  fincore-web-api:
+    build:
+      context: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://fincore:${POSTGRES_PASSWORD:-fincore_dev}@postgres:5432/fincore
+      REDIS_URL: redis://redis:6379
+      PYTHON_ANALYTICS_URL: http://python-analytics:8001
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_test_fincore_sandbox_secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      python-analytics:
+        condition: service_healthy
+    networks:
+      - fincore-internal
+
+networks:
+  fincore-internal:
+    driver: bridge
+
+volumes:
+  fincore_pgdata:

@@ -1,0 +1,42 @@
+{
+  "info": {
+    "name": "FinCore API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get Overview",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/api/fincore/overview"
+      }
+    },
+    {
+      "name": "Execute Idempotent Transfer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Idempotency-Key", "value": "xfer-demo-001"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccountId\": \"acc-operating\",\n  \"toAccountId\": \"acc-treasury\",\n  \"amount\": 2500,\n  \"memo\": \"Treasury sweep\"\n}"
+        },
+        "url": "http://localhost:3000/api/fincore/transfers"
+      }
+    },
+    {
+      "name": "Trigger Signed Webhook Event",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"providerEventId\": \"evt_sandbox_101\",\n  \"eventType\": \"payment_intent.succeeded\",\n  \"amount\": 1250\n}"
+        },
+        "url": "http://localhost:3000/api/fincore/webhooks/simulate"
+      }
+    }
+  ]
+}
